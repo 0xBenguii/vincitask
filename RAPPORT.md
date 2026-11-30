@@ -70,10 +70,9 @@ Workflow `.github/workflows/ci.yml` déclenché sur `push` vers `main` et sur le
 ![Job du premier pipeline : étape pip install sans cache](docs/captures/jour1-etape8-sans-cache.png)
 
 ### Analyse de l'échec volontaire (étape 9)
-<!-- TODO : à compléter si l'étape 9 est faite sur GitHub -->
-Lorsque `test_health` attend `"ko"`, pytest échoue avec `AssertionError: assert 'ok' == 'ko'`, en indiquant le test, la ligne, la valeur reçue et la valeur attendue. Le code de sortie non nul de pytest fait échouer le job, et la PR affiche une croix rouge.
+Sur la PR #5 (`test/pr-bloquee`), `test_health` attend `"ko"` au lieu de `"ok"`. Lorsque `test_health` attend `"ko"`, pytest échoue avec `AssertionError: assert 'ok' == 'ko'`, en indiquant le test, la ligne, la valeur reçue et la valeur attendue. Le code de sortie non nul de pytest fait échouer le job, et la PR affiche une croix rouge.
 
-**Délai entre le push et la détection : environ … min.** Plus ce délai est court, moins l'erreur coûte cher : le développeur a encore le contexte en tête, et les commits ne s'empilent pas sur un code cassé. Une boucle de retour rapide encourage les petits commits fréquents, qui sont le principe même de l'intégration continue. C'est ce que visent le cache et l'annulation des exécutions obsolètes.
+**Délai entre le push et la détection : moins d'une minute.** Le job `Lint (ruff)` a réussi en 6 s, puis `Tests (Python 3.11)` a échoué au bout de 10 s : l'échec était visible sur la PR alors que le job 3.12 démarrait à peine. Grâce à `fail-fast: false`, le job 3.12 va quand même jusqu'au bout et confirme que l'échec ne dépend pas de la version de Python. Plus ce délai est court, moins l'erreur coûte cher : le développeur a encore le contexte en tête, et les commits ne s'empilent pas sur un code cassé. Une boucle de retour rapide encourage les petits commits fréquents, qui sont le principe même de l'intégration continue. C'est ce que visent le cache et l'annulation des exécutions obsolètes.
 
 ### Deux jobs et une matrice (étape 10)
 - Job **`Lint (ruff)`** : `ruff check .`.
@@ -105,7 +104,8 @@ Dans le ruleset de `main` :
 
 ![Checks obligatoires dans le ruleset](docs/captures/jour1-etape12-checks-obligatoires.png)
 
-<!-- TODO : capture d'une PR avec un test cassé, bouton Merge grisé -->
+**Preuve.** Sur la PR #5, le check `Tests (Python 3.11)`, marqué **Required**, échoue. GitHub affiche « Some checks were not successful » et le bouton **Merge pull request est grisé**. La PR a ensuite été fermée sans fusion.
+
 ![PR bloquée par un check en échec](docs/captures/jour1-pr-bloquee.png)
 
 ### Badge et annulation des exécutions obsolètes (étape 13)
