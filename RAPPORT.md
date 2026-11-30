@@ -13,7 +13,7 @@ Travail réalisé **seul**, avec relecture des pull requests par un voisin.
 | Objectif | Mise en œuvre | Preuve |
 |---|---|---|
 | Branche principale protégée | Ruleset actif sur `main` : PR obligatoire, suppression et push forcé interdits, liste de contournement vide | Push direct refusé (`GH013`) |
-| Contrôle des contributions | `CODEOWNERS`, modèle de PR, Conventional Commits, relecture | PR « priorité » relue et commentée |
+| Contrôle des contributions | `CODEOWNERS`, modèle de PR, Conventional Commits, relecture | PR « priorité » relue et approuvée par un voisin |
 | Pipeline CI | `ci.yml` : job `lint` → job `test` (`needs`) en matrice Python 3.11 / 3.12, permissions minimales, rapport JUnit archivé | Exécutions GitHub Actions |
 | Pipeline obligatoire | *Require status checks to pass* + *branches up to date* | PR en échec non fusionnable |
 | Performance | Cache pip, annulation des exécutions obsolètes (`concurrency`) | Mesures `pip install` |
@@ -56,9 +56,9 @@ Le push est refusé : `GH013: Repository rule violations found for refs/heads/ma
 - Branche `feat/priorite-taches`, deux commits au format Conventional Commits :
   - `feat: ajout du champ priorite` : colonne `priority TEXT NOT NULL DEFAULT 'normale'`, validation (`basse`, `normale`, `haute`, sinon 400 avec un message explicite), ajout dans `_to_dict` ;
   - `test: priorité par défaut et priorité invalide refusée` : deux tests (8 tests au total).
-- Modèle de PR rempli, relecture par un voisin avec au moins un commentaire.
+- Modèle de PR rempli (PR #4), relecture et **approbation par un voisin** (LeBaptouBaptiste), puis fusion une fois les 3 checks verts. La branche a été remise à jour avec `main` avant la fusion (*Update branch*), comme l'exige la règle « branches up to date ».
+- Le relecteur n'étant pas collaborateur du dépôt, GitHub ne compte pas son approbation dans les règles (*No applicable reviews submitted by reviewers with write access*). C'est sans effet ici, puisque l'approbation obligatoire est à 0 (travail seul).
 
-<!-- TODO : capture de la PR avec le commentaire du relecteur -->
 ![PR priorité relue](docs/captures/jour1-pr-priorite.png)
 
 ### Premier pipeline (étapes 7 et 8)
