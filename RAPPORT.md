@@ -64,9 +64,10 @@ Le push est refusé : `GH013: Repository rule violations found for refs/heads/ma
 ### Premier pipeline (étapes 7 et 8)
 Workflow `.github/workflows/ci.yml` déclenché sur `push` vers `main` et sur les PR vers `main`, avec `permissions: contents: read` : le jeton `GITHUB_TOKEN` ne peut que lire le dépôt (moindre privilège).
 
-<!-- TODO : relever dans l'onglet Actions (PR ci/premier-pipeline) -->
-- Durée totale du job : **… s**
-- Durée de l'étape `pip install` : **… s**
+- Durée totale du job : **11 s**
+- Durée de l'étape `pip install` : **3 s** (tous les paquets téléchargés : `Downloading ...`)
+
+![Job du premier pipeline : étape pip install sans cache](docs/captures/jour1-etape8-sans-cache.png)
 
 ### Analyse de l'échec volontaire (étape 9)
 <!-- TODO : à compléter si l'étape 9 est faite sur GitHub -->
@@ -83,19 +84,26 @@ Lorsque `test_health` attend `"ko"`, pytest échoue avec `AssertionError: assert
 ### Cache pip (étape 11)
 `actions/setup-python` avec `cache: pip` et `cache-dependency-path: requirements-dev.txt`. La clé du cache dépend du contenu de ce fichier : le cache est réutilisé tant que les dépendances ne changent pas, et reconstruit dès qu'une version est modifiée.
 
-<!-- TODO : relever la durée de l'étape pip install dans le job Tests (Python 3.12) -->
-| Mesure | `pip install` |
-|---|---|
-| Sans cache (étape 8) | … s |
-| Avec cache, 1er passage (cache vide) | … s |
-| Avec cache, 2e passage (cache restauré) | … s |
+Durées de l'étape `pip install`, telles qu'affichées par GitHub Actions :
 
-**Analyse.** Le projet n'a qu'une quinzaine de petits paquets (environ 2 Mo) : le gain est réel mais faible, de l'ordre de quelques secondes. Le cache évite le téléchargement, mais pip doit toujours installer les paquets, et la restauration et la sauvegarde du cache ont elles-mêmes un coût. Sur GitLab, la même expérience avait donné `pip install` 5 s → 4 s → 3 s, avec des logs passant de `Downloading` à `Using cached`. Le cache devient vraiment rentable avec des dépendances lourdes (numpy, pandas, paquets à compiler). Il réduit aussi la dépendance au dépôt PyPI.
+| Mesure | `pip install` | Ce que montrent les logs |
+|---|---|---|
+| Sans cache (étape 8, Python 3.12) | 3 s | `Downloading ...` |
+| Avec cache, 1er passage (cache vide, job Python 3.11) | 4 s | `Downloading ...` : le cache n'existe pas encore, il est créé en fin de job |
+| Avec cache, 2e passage (cache restauré, job Python 3.12) | 2 s | `Using cached ...` pour tous les paquets |
+
+![1er passage : cache vide, téléchargement des paquets](docs/captures/jour1-etape11-passage1.png)
+
+![2e passage : paquets pris dans le cache](docs/captures/jour1-etape11-passage2.png)
+
+**Analyse.** Le cache fonctionne : au 2e passage, pip ne télécharge plus rien (`Using cached`), et l'étape passe de 3-4 s à 2 s. Le 1er passage est même légèrement plus lent que sans cache, puisque le cache est vide et doit être sauvegardé. Le gain reste faible, car le projet n'a qu'une quinzaine de petits paquets (environ 2 Mo). Les durées sont arrondies à la seconde, et les deux passages ont été relevés sur des versions de Python différentes : les écarts de 1 à 2 s sont donc à prendre comme des ordres de grandeur. Le cache évite le téléchargement, mais pip doit toujours installer les paquets, et la restauration et la sauvegarde du cache ont elles-mêmes un coût. Sur GitLab, la même expérience avait donné `pip install` 5 s → 4 s → 3 s, avec des logs passant de `Downloading` à `Using cached`. Le cache devient vraiment rentable avec des dépendances lourdes (numpy, pandas, paquets à compiler). Il réduit aussi la dépendance au dépôt PyPI.
 
 ### Pipeline obligatoire (étape 12)
 Dans le ruleset de `main` :
 - **Require status checks to pass**, avec les checks `Lint (ruff)`, `Tests (Python 3.11)` et `Tests (Python 3.12)` : aucune PR ne peut être fusionnée si le lint ou les tests échouent, sur l'une ou l'autre des versions de Python.
 - **Require branches to be up to date before merging** : la CI doit avoir tourné sur la branche **à jour avec `main`**. Deux PR vertes séparément peuvent casser `main` une fois combinées. Cette règle oblige à les retester ensemble.
+
+![Checks obligatoires dans le ruleset](docs/captures/jour1-etape12-checks-obligatoires.png)
 
 <!-- TODO : capture d'une PR avec un test cassé, bouton Merge grisé -->
 ![PR bloquée par un check en échec](docs/captures/jour1-pr-bloquee.png)
